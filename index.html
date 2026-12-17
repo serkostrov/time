@@ -300,7 +300,7 @@
 
   <section class="card start" id="startPanel" hidden>
     <h2>Учёт часов команды</h2>
-    <p>У каждого своя страница со своей ссылкой: дни, проекты, часы и суммы. Войдите, чтобы вести свой учёт.</p>
+    <p id="startText">У каждого своя страница со своей ссылкой: дни, проекты, часы и суммы. Войдите, чтобы вести свой учёт.</p>
     <div class="people" id="people" hidden></div>
     <div class="actions" id="startActions"></div>
   </section>
@@ -553,7 +553,7 @@
     $('myBtn').hidden = !(isAdmin() && USER && canPush && me !== USER);
     if (me) $('myBtn').href = pageUrl(me);
     $('allBtn').hidden = !(isAdmin() && USER);
-    $('loginBtn').hidden = !!me;
+    $('loginBtn').hidden = !!me || !USER;
     $('logoutBtn').hidden = !me;
     $('form').hidden = !canWrite;
     if (!USER) return;
@@ -856,6 +856,7 @@
     const sl = $('startLogin');
     if (sl) sl.addEventListener('click', () => { $('loginPanel').hidden = false; $('tokenInput').focus(); });
     $('people').hidden = !isAdmin();
+    $('startText').hidden = !!me;
     if (!isAdmin()) return;
     $('people').innerHTML = '<div class="empty">Загрузка…</div>';
     try {
