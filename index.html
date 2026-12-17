@@ -300,8 +300,8 @@
 
   <section class="card start" id="startPanel" hidden>
     <h2>Учёт часов команды</h2>
-    <p>У каждого своя страница со своей ссылкой: дни, проекты, часы и суммы. Чужие страницы можно смотреть, записывать можно только в свою.</p>
-    <div class="people" id="people"><div class="empty">Загрузка…</div></div>
+    <p>У каждого своя страница со своей ссылкой: дни, проекты, часы и суммы. Войдите, чтобы вести свой учёт.</p>
+    <div class="people" id="people" hidden></div>
     <div class="actions" id="startActions"></div>
   </section>
 
@@ -394,6 +394,9 @@
   const USER = (params.get('u') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
   const FILE = USER ? `data/${USER}.json` : '';
   const pageUrl = (u) => `${location.pathname}?u=${encodeURIComponent(u)}`;
+  // Чужие страницы открывает только владелец репозитория, остальные видят только свою.
+  const ADMIN = OWNER.toLowerCase();
+  const isAdmin = () => !!me && me === ADMIN;
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const TOKEN_KEY = 'time-token';
   const DEFAULT_RATE = 1000;
@@ -547,9 +550,9 @@
     $('modeBadge').hidden = !USER;
     $('modeBadge').textContent = canWrite ? 'Мой учёт' : 'Только просмотр';
     $('modeBadge').classList.toggle('on', canWrite);
-    $('myBtn').hidden = !(USER && me && canPush && me !== USER);
+    $('myBtn').hidden = !(isAdmin() && USER && canPush && me !== USER);
     if (me) $('myBtn').href = pageUrl(me);
-    $('allBtn').hidden = !USER;
+    $('allBtn').hidden = !(isAdmin() && USER);
     $('loginBtn').hidden = !!me;
     $('logoutBtn').hidden = !me;
     $('form').hidden = !canWrite;
@@ -852,6 +855,9 @@
       : (me ? `<span class="err">Вы вошли как ${esc(me)}, но записывать в ${esc(OWNER)}/${esc(REPO)} пока нельзя: нужно приглашение в соавторы.</span>` : '<button type="button" class="btn primary" id="startLogin">Войти и вести свой учёт</button>');
     const sl = $('startLogin');
     if (sl) sl.addEventListener('click', () => { $('loginPanel').hidden = false; $('tokenInput').focus(); });
+    $('people').hidden = !isAdmin();
+    if (!isAdmin()) return;
+    $('people').innerHTML = '<div class="empty">Загрузка…</div>';
     try {
       const people = await listPeople();
       $('people').innerHTML = people.length
@@ -869,11 +875,11 @@
       try { const who = await checkToken(token); if (who) { me = who.login; canPush = who.push; } } catch (e) { /* без входа */ }
       if (!me) { token = ''; try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ничего */ } }
     }
-    if (!USER) {
-      if (me && canPush && !params.has('all')) { location.replace(pageUrl(me)); return; }
-      showStart();
-      return;
-    }
+    // Без входа учёт не показываем, даже по прямой ссылке.
+    if (!me || !canPush) { showStart(); return; }
+    if (!USER && !(isAdmin() && params.has('all'))) { location.replace(pageUrl(me)); return; }
+    if (USER && USER !== me && !isAdmin()) { location.replace(pageUrl(me)); return; }
+    if (!USER) { showStart(); return; }
     canWrite = !!me && canPush && me === USER;
     $('tracker').hidden = false;
     renderAll();
