@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Учёт часов</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f5c46'/%3E%3Cpath d='M16 8v8l5 3' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f1ec;
+    --surface: #ffffff;
+    --surface-2: #f8f7f3;
+    --text: #18201c;
+    --muted: #6d746f;
+    --faint: #a3a8a3;
+    --line: #e6e3db;
+    --accent: #1f5c46;
+    --accent-ink: #ffffff;
+    --accent-soft: #e3eee8;
+    --heat-1: #e3efe8;
+    --heat-2: #bfdccd;
+    --heat-3: #86bfa3;
+    --heat-4: #3f8f6c;
+    --danger: #b3412c;
+    --shadow: 0 1px 2px rgba(20, 30, 25, .04), 0 8px 24px rgba(20, 30, 25, .06);
+    --r: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1311;
+      --surface: #171c19;
+      --surface-2: #1d231f;
+      --text: #ecefeb;
+      --muted: #9aa39d;
+      --faint: #5f6862;
+      --line: #262d29;
+      --accent: #74c9a0;
+      --accent-ink: #0d1a14;
+      --accent-soft: #1d3329;
+      --heat-1: #1b2b23;
+      --heat-2: #234032;
+      --heat-3: #2f6249;
+      --heat-4: #4d9a74;
+      --danger: #ef8a74;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font-feature-settings: "tnum" 1;
+  }
+  a { color: var(--accent); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 28px 20px 64px; }
+
+  /* шапка */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 42px; height: 42px; border-radius: 13px; background: var(--accent); display: grid; place-items: center; flex: none; }
+  .logo svg { width: 22px; height: 22px; }
+  .brand h1 { font-size: 22px; line-height: 1.1; margin: 0; font-weight: 800; letter-spacing: -.02em; }
+  .brand .sub { color: var(--muted); font-size: 14px; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .pill { font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); box-shadow: var(--shadow); }
+  .pill.on { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+  .pill.on::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 7px; vertical-align: 1px; }
+
+  /* кнопки и поля */
+  .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 16px; min-height: 42px; font-weight: 600; }
+  .btn:hover { border-color: var(--faint); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.sm { min-height: 34px; padding: 6px 12px; font-size: 14px; border-radius: 10px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--text); }
+  a.btn.primary { color: var(--accent-ink); }
+  [hidden] { display: none !important; }
+  .who { flex-wrap: wrap; gap: 8px; }
+  .who .btn, .who .pill { white-space: nowrap; }
+  @media (max-width: 560px) { .who .pill { display: none; } }
+  .icon-btn { width: 38px; height: 38px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; }
+  .icon-btn:hover { border-color: var(--faint); }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 6px 2px; text-transform: uppercase; letter-spacing: .04em; }
+  input {
+    width: 100%; font: inherit; font-weight: 500; color: var(--text); background: var(--surface-2);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 44px;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; background: var(--surface); }
+  input::placeholder { color: var(--faint); }
+
+  /* итоги */
+  .stats { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--surface); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow); min-width: 0; }
+  .stat .k { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .stat .v { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; white-space: nowrap; }
+  .stat .s { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .stat.hero { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+  .stat.hero .k, .stat.hero .s { color: inherit; opacity: .8; }
+
+  /* основная сетка */
+  .main {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start;
+    grid-template-areas: "cal day" "sum day";
+  }
+  .main > .cal { grid-area: cal; }
+  .main > .day { grid-area: day; }
+  .main > .month-sum { grid-area: sum; }
+  .card { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); }
+
+  /* календарь */
+  .cal { padding: 18px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .cal-title { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+  .cal-nav { display: flex; gap: 6px; align-items: center; }
+  .wd, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .wd div { font-size: 12px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; padding: 0 6px 6px; }
+  .wd div:nth-child(n+6) { color: var(--danger); opacity: .7; }
+  .d {
+    position: relative; aspect-ratio: 1 / .92; min-height: 64px; border-radius: 12px; border: 1px solid transparent;
+    background: var(--surface-2); padding: 7px 8px; text-align: left; display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform .08s ease, border-color .12s;
+  }
+  .d:hover { border-color: var(--faint); }
+  .d:active { transform: scale(.97); }
+  .d .n { font-size: 14px; font-weight: 700; }
+  .d .h { font-size: 12px; font-weight: 700; }
+  .d .m { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .d.out { opacity: .38; }
+  .d.l1 { background: var(--heat-1); }
+  .d.l2 { background: var(--heat-2); }
+  .d.l3 { background: var(--heat-3); }
+  .d.l4 { background: var(--heat-4); color: #fff; }
+  .d.l4 .m { color: rgba(255,255,255,.85); }
+  @media (prefers-color-scheme: dark) { .d.l4 { color: #08130d; } .d.l4 .m { color: rgba(8,19,13,.75); } }
+  .d.today .n { background: var(--text); color: var(--bg); border-radius: 7px; padding: 0 6px; align-self: flex-start; }
+  .d.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+  .legend { display: flex; align-items: center; gap: 6px; justify-content: flex-end; color: var(--muted); font-size: 12px; margin-top: 12px; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; background: var(--surface-2); }
+  .legend i:nth-of-type(2) { background: var(--heat-1); } .legend i:nth-of-type(3) { background: var(--heat-2); }
+  .legend i:nth-of-type(4) { background: var(--heat-3); } .legend i:nth-of-type(5) { background: var(--heat-4); }
+
+  .month-sum { padding: 16px 18px; }
+  .month-sum .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .month-sum .total { font-weight: 800; font-size: 16px; }
+  .proj { margin-top: 12px; display: grid; gap: 10px; }
+  .proj > div { min-width: 0; }
+  .proj .p-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; min-width: 0; }
+  .proj .p-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .month-sum { min-width: 0; overflow: hidden; }
+  .item .t { min-width: 0; overflow-wrap: anywhere; }
+  .proj .p-val { color: var(--muted); white-space: nowrap; }
+  .bar { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+  /* выбранный день */
+  .day { padding: 18px; position: sticky; top: 16px; }
+  .day-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+  .day-title { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+  .day-sub { color: var(--muted); font-size: 14px; }
+  .day-total { text-align: right; white-space: nowrap; }
+  .day-total .v { font-size: 20px; font-weight: 800; }
+  .day-total .s { color: var(--muted); font-size: 13px; }
+
+  .entry-form { background: var(--surface-2); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .entry-form .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .entry-form .full { grid-column: 1 / -1; }
+  .entry-form input { background: var(--surface); }
+  .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .preview { color: var(--muted); font-size: 14px; }
+  .preview b { color: var(--text); }
+  .err { color: var(--danger); font-size: 14px; margin-top: 8px; }
+  .err:empty { display: none; }
+  .status { color: var(--muted); font-size: 13px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .chip:hover { color: var(--text); border-color: var(--faint); }
+
+  .list { display: grid; gap: 8px; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
+  .item.editing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .item .t { font-weight: 700; word-break: break-word; cursor: pointer; }
+  /* Описание бывает в несколько строк: в списке показываем две, по клику разворачиваем. */
+  .item .what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; color: var(--muted); }
+  .item.open .what { -webkit-line-clamp: unset; }
+  .item .a { font-weight: 800; white-space: nowrap; text-align: right; }
+  .item .meta { color: var(--muted); font-size: 13px; }
+  .item .acts { display: flex; gap: 2px; justify-content: flex-end; }
+  .item .acts button { border: none; background: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
+  .item .acts button:hover { color: var(--text); background: var(--surface-2); }
+  .item .acts button.del:hover { color: var(--danger); }
+  .empty { color: var(--muted); text-align: center; padding: 26px 10px; border: 1px dashed var(--line); border-radius: 14px; font-size: 14px; }
+
+  /* вход */
+  .login { padding: 18px; margin-bottom: 18px; border: 1px solid var(--accent-soft); }
+  .login h3 { margin: 0 0 6px; font-size: 17px; }
+  .login p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .login ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .login .line { display: flex; gap: 8px; flex-wrap: wrap; }
+  .login .line input { flex: 1; min-width: 220px; }
+
+  /* история */
+  .history { margin-top: 18px; }
+  .history .h-head { padding: 16px 18px 6px; font-weight: 800; font-size: 17px; }
+  .h-list { padding: 0 18px 12px; max-height: 360px; overflow-y: auto; }
+
+  /* участники */
+  .start { padding: 22px; margin-bottom: 18px; }
+  .start h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.02em; }
+  .start p { margin: 0 0 14px; color: var(--muted); font-size: 15px; max-width: 62ch; }
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 6px; }
+  .person { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; color: var(--text); text-decoration: none; font-weight: 700; }
+  .person:hover { border-color: var(--accent); }
+  .person .me { color: var(--accent); font-size: 13px; font-weight: 700; }
+  .start .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .people .empty { grid-column: 1 / -1; }
+
+  /* окно подтверждения */
+  .modal { position: fixed; inset: 0; background: rgba(15, 20, 18, .45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal[hidden] { display: none; }
+  .modal .box { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; width: min(420px, 100%); }
+  .modal .box p { margin: 0 0 16px; font-size: 15px; font-weight: 600; }
+  .modal .box .btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .h-item { display: grid; grid-template-columns: 10px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .h-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--accent); }
+  .h-dot.del { background: var(--danger); }
+  .h-dot.edit { background: #c58a1d; }
+  .h-msg { white-space: pre-line; word-break: break-word; font-size: 14px; font-weight: 600; }
+  .h-meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 18px; color: var(--muted); font-size: 13px; }
+  .foot .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .notice { background: #fbf0d9; color: #6b4b0f; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; font-size: 14px; }
+  @media (prefers-color-scheme: dark) { .notice { background: #3a2f1a; color: #f0d9a8; } }
+
+  @media (max-width: 960px) {
+    .main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cal" "day" "sum"; }
+    .day { position: static; }
+    .stats { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 18px 16px 48px; }
+    .stats { gap: 8px; }
+    .stat { padding: 12px 14px; }
+    .stat .v { font-size: 20px; }
+    .cal, .day { padding: 14px; }
+    .wd, .days { gap: 4px; }
+    .d { min-height: 0; height: 54px; aspect-ratio: auto; padding: 5px; border-radius: 9px; min-width: 0; }
+    .cal-nav .btn { padding: 6px 10px; }
+    .icon-btn { width: 34px; height: 34px; }
+    .d .n { font-size: 13px; }
+    .d .m { display: none; }
+    .d .h { font-size: 11px; }
+    .wd div { padding: 0 2px 4px; font-size: 11px; text-align: center; }
+    .cal-title, .day-title { font-size: 18px; }
+    .form-foot .btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="white" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div><h1 id="titleText">Учёт часов</h1><div class="sub" id="todayText"></div></div>
+    </div>
+    <div class="who">
+      <span class="pill" id="modeBadge" hidden>Только просмотр</span>
+      <a class="btn sm" id="myBtn" hidden>Мой учёт</a>
+      <a class="btn sm" id="allBtn" href="?all">Все участники</a>
+      <button type="button" class="btn sm" id="loginBtn">Войти</button>
+      <button type="button" class="btn sm ghost" id="logoutBtn" hidden>Выйти</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="card login" id="loginPanel" hidden>
+    <h3>Вход</h3>
+    <p>Записи хранятся в репозитории GitHub <b id="repoName"></b>, поэтому нужен ключ GitHub. Вставляется один раз, браузер его запоминает.</p>
+    <ol>
+      <li>Владелец репозитория добавляет вас в соавторы, вы принимаете приглашение на GitHub.</li>
+      <li><a id="tokenLink" href="https://github.com/settings/tokens/new" target="_blank" rel="noopener">Создайте ключ (classic)</a>: срок «No expiration», галочка только у «public_repo».</li>
+      <li>Нажмите «Generate token», скопируйте ключ и вставьте ниже.</li>
+    </ol>
+    <div class="line">
+      <input type="password" id="tokenInput" placeholder="ghp_…" autocomplete="off">
+      <button type="button" class="btn primary" id="tokenSave">Войти</button>
+      <button type="button" class="btn" id="tokenCancel">Отмена</button>
+    </div>
+    <div class="err" id="tokenError"></div>
+  </section>
+
+  <section class="card start" id="startPanel" hidden>
+    <h2>Учёт часов команды</h2>
+    <p>У каждого своя страница со своей ссылкой: дни, проекты, часы и суммы. Чужие страницы можно смотреть, записывать можно только в свою.</p>
+    <div class="people" id="people"><div class="empty">Загрузка…</div></div>
+    <div class="actions" id="startActions"></div>
+  </section>
+
+  <div id="tracker" hidden>
+  <section class="stats">
+    <div class="stat hero"><div class="k">Сегодня</div><div class="v" id="sToday">0 ₽</div><div class="s" id="hToday">0 ч</div></div>
+    <div class="stat"><div class="k" id="kMonth">Месяц</div><div class="v" id="sMonth">0 ₽</div><div class="s" id="hMonth">0 ч</div></div>
+    <div class="stat"><div class="k">Рабочих дней</div><div class="v" id="sDays">0</div><div class="s" id="hAvg">в среднем 0 ч в день</div></div>
+    <div class="stat"><div class="k">За всё время</div><div class="v" id="sAll">0 ₽</div><div class="s" id="hAll">0 ч</div></div>
+  </section>
+
+  <div class="main">
+    <section class="card cal">
+      <div class="cal-head">
+        <div class="cal-title" id="calTitle"></div>
+        <div class="cal-nav">
+          <button type="button" class="btn sm" id="toToday">Сегодня</button>
+          <button type="button" class="icon-btn" id="prevM" aria-label="Предыдущий месяц"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="icon-btn" id="nextM" aria-label="Следующий месяц"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+      <div class="wd"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+      <div class="days" id="days"></div>
+      <div class="legend">меньше <i></i><i></i><i></i><i></i><i></i> больше часов</div>
+    </section>
+
+    <section class="card month-sum" id="monthSum"></section>
+
+    <section class="card day" id="dayCard">
+      <div class="day-head">
+        <div><div class="day-title" id="dayTitle"></div><div class="day-sub" id="daySub"></div></div>
+        <div class="day-total"><div class="v" id="dayMoney">0 ₽</div><div class="s" id="dayHours">0 ч</div></div>
+      </div>
+
+      <form class="entry-form" id="form" autocomplete="off" hidden>
+        <div class="grid">
+          <div class="full"><label for="project">Проект</label><input id="project" placeholder="Например, Сайт клиента: правки" required></div>
+          <div><label for="hours">Часы</label><input id="hours" inputmode="decimal" placeholder="1,5 или 1:30" required></div>
+          <div><label for="rate">Ставка, ₽/ч</label><input id="rate" type="number" min="0" step="50" inputmode="numeric" required></div>
+          <div class="full" id="dateRow" hidden><label for="date">Дата</label><input id="date" inputmode="numeric" placeholder="ДД.ММ.ГГГГ"></div>
+        </div>
+        <div class="chips" id="quick"></div>
+        <div class="err" id="error"></div>
+        <div class="form-foot">
+          <span class="preview" id="preview"></span>
+          <span class="status" id="saveStatus"></span>
+          <div style="display:flex;gap:8px;flex:1;justify-content:flex-end">
+            <button type="button" class="btn" id="cancelEdit" hidden>Отмена</button>
+            <button type="submit" class="btn primary" id="submit">Добавить</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="list" id="list"></div>
+    </section>
+  </div>
+
+  <section class="card history" id="historyBox">
+    <div class="h-head">История изменений</div>
+    <div class="h-list" id="history"><div class="empty">Загрузка…</div></div>
+  </section>
+
+  <div class="foot">
+    <div id="footNote"></div>
+    <div class="btns">
+      <button type="button" class="btn sm" id="refreshBtn">Обновить</button>
+      <button type="button" class="btn sm" id="csvMonth">Excel за месяц</button>
+      <button type="button" class="btn sm" id="csvAll">Excel за всё время</button>
+    </div>
+  </div>
+  </div>
+
+  <div class="modal" id="askBox" hidden>
+    <div class="box" role="dialog" aria-modal="true">
+      <p id="askText"></p>
+      <div class="btns"><button type="button" class="btn" id="askNo">Отмена</button><button type="button" class="btn primary" id="askYes">Да</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---------- где лежат данные ----------
+  const host = location.hostname;
+  const OWNER = host.endsWith('.github.io') ? host.split('.')[0] : 'serkostrov';
+  const REPO = host.endsWith('.github.io') ? (location.pathname.split('/')[1] || 'time') : 'time';
+  const BRANCH = 'main';
+  // Чей учёт открыт: ?u=логин на GitHub. У каждого свой файл data/логин.json.
+  const params = new URLSearchParams(location.search);
+  const USER = (params.get('u') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+  const FILE = USER ? `data/${USER}.json` : '';
+  const pageUrl = (u) => `${location.pathname}?u=${encodeURIComponent(u)}`;
+  const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+  const TOKEN_KEY = 'time-token';
+  const DEFAULT_RATE = 1000;
+  const $ = (id) => document.getElementById(id);
+
+  let data = { rate: DEFAULT_RATE, entries: [] };
+  let sha = null;
+  let token = '';
+  let canWrite = false;
+  let me = '';
+  let canPush = false;
+  let editingId = null;
+  let busy = false;
+
+  try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { token = ''; }
+
+  // ---------- даты и числа ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const todayIso = () => isoDate(new Date());
+  const parseIso = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const ruDate = (iso) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+  // «5.1.2027» или «05.01.2027» → «2027-01-05»; неверная дата → ''.
+  const fromRu = (s) => {
+    const m = String(s).trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    if (!m) return '';
+    const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    return d.getDate() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 ? isoDate(d) : '';
+  };
+  const money = (n) => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+  const moneyShort = (n) => n >= 10000 ? (Math.round(n / 100) / 10).toLocaleString('ru-RU') + 'к ₽' : money(n);
+  const hoursText = (h) => (Math.round(h * 100) / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ч';
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const monthTitle = (ym) => { const [y, m] = ym.split('-').map(Number); return cap(new Date(y, m - 1, 1).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })).replace(' г.', ''); };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
+
+  let selDate = todayIso();
+  let viewMonth = selDate.slice(0, 7);
+
+  function parseHours(text) {
+    const t = String(text).trim().replace(/\s+/g, '');
+    if (!t) return NaN;
+    if (t.includes(':')) {
+      const [h, m] = t.split(':');
+      if (!/^\d*$/.test(h) || !/^\d{1,2}$/.test(m) || Number(m) >= 60) return NaN;
+      return Number(h || 0) + Number(m) / 60;
+    }
+    if (!/^\d*[.,]?\d*$/.test(t)) return NaN;
+    return Number(t.replace(',', '.'));
+  }
+  const amount = (e) => e.hours * e.rate;
+  const sum = (list) => list.reduce((a, e) => ({ h: a.h + e.hours, m: a.m + amount(e) }), { h: 0, m: 0 });
+  const short = (e) => `${e.project}, ${ruDate(e.date)}, ${hoursText(e.hours)} × ${money(e.rate)} = ${money(amount(e))}`;
+  const ofDay = (iso) => data.entries.filter((e) => e.date === iso);
+  const ofMonth = (ym) => data.entries.filter((e) => e.date.slice(0, 7) === ym);
+
+  // ---------- GitHub ----------
+  function headers(withAuth) {
+    const h = { Accept: 'application/vnd.github+json' };
+    if (withAuth && token) h.Authorization = `Bearer ${token}`;
+    return h;
+  }
+  function b64decode(b64) {
+    const bin = atob(b64.replace(/\n/g, ''));
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  }
+  function b64encode(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function normalize(d) {
+    const entries = Array.isArray(d && d.entries) ? d.entries.filter((e) => e && typeof e.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && typeof e.project === 'string' && Number(e.hours) > 0 && Number(e.rate) >= 0)
+      .map((e) => ({ ...e, hours: Number(e.hours), rate: Number(e.rate), created: Number(e.created) || 0 })) : [];
+    return { rate: Number(d && d.rate) || DEFAULT_RATE, entries };
+  }
+  async function fetchData() {
+    const res = await fetch(`${API}/contents/${FILE}?ref=${BRANCH}&t=${Date.now()}`, { headers: headers(true), cache: 'no-store' });
+    if (res.status === 404) return { data: { rate: DEFAULT_RATE, entries: [] }, sha: null };
+    if (!res.ok) {
+      const raw = await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${FILE}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!raw.ok) throw new Error('Не удалось загрузить данные с GitHub.');
+      return { data: normalize(await raw.json()), sha: null, stale: true };
+    }
+    const json = await res.json();
+    return { data: normalize(JSON.parse(b64decode(json.content))), sha: json.sha };
+  }
+  async function fetchHistory() {
+    const res = await fetch(`${API}/commits?path=${FILE}&sha=${BRANCH}&per_page=50&t=${Date.now()}`, { headers: headers(true), cache: 'no-store' });
+    if (!res.ok) throw new Error('history');
+    return res.json();
+  }
+  async function putData(newData, message) {
+    const body = { message, content: b64encode(JSON.stringify(newData, null, 2) + '\n'), branch: BRANCH };
+    if (sha) body.sha = sha;
+    const res = await fetch(`${API}/contents/${FILE}`, { method: 'PUT', headers: { ...headers(true), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (res.status === 409 || res.status === 422) { const e = new Error('conflict'); e.conflict = true; throw e; }
+    if (res.status === 401 || res.status === 403) throw new Error('Ключ GitHub не подходит или у него нет права записи. Войдите заново.');
+    if (!res.ok) throw new Error('GitHub не сохранил запись (ошибка ' + res.status + ').');
+    sha = (await res.json()).content.sha;
+  }
+  // Изменение применяется к свежим данным с GitHub, чтобы не затереть чужие правки.
+  async function commit(op) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) { const fresh = await fetchData(); data = fresh.data; sha = fresh.sha; }
+      const next = { rate: data.rate, entries: data.entries.map((e) => ({ ...e })) };
+      const message = op(next);
+      if (!message) return false;
+      try { await putData(next, message); data = next; return true; }
+      catch (e) { if (!e.conflict) throw e; }
+    }
+    throw new Error('Данные одновременно меняли в другом месте. Нажмите «Обновить» и попробуйте ещё раз.');
+  }
+  async function checkToken(t) {
+    const h = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${t}` };
+    const u = await fetch('https://api.github.com/user', { headers: h, cache: 'no-store' });
+    if (!u.ok) return null;
+    const login = String((await u.json()).login || '').toLowerCase();
+    const r = await fetch(API, { headers: h, cache: 'no-store' });
+    const repo = r.ok ? await r.json() : {};
+    return { login, push: !!(repo.permissions && repo.permissions.push) };
+  }
+  async function listPeople() {
+    const res = await fetch(`${API}/contents/data?ref=${BRANCH}&t=${Date.now()}`, { headers: headers(true), cache: 'no-store' });
+    if (res.status === 404) return [];
+    if (!res.ok) throw new Error('people');
+    return (await res.json()).map((f) => f.name).filter((n) => /\.json$/.test(n)).map((n) => n.replace(/\.json$/, '')).sort();
+  }
+
+  // Своё окно подтверждения вместо системного.
+  function ask(text, yes) {
+    return new Promise((resolve) => {
+      $('askText').textContent = text; $('askYes').textContent = yes || 'Да';
+      $('askBox').hidden = false; $('askYes').focus();
+      const done = (v) => { $('askBox').hidden = true; $('askYes').onclick = $('askNo').onclick = $('askBox').onclick = null; document.removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = (ev) => { if (ev.key === 'Escape') done(false); };
+      $('askYes').onclick = () => done(true);
+      $('askNo').onclick = () => done(false);
+      $('askBox').onclick = (ev) => { if (ev.target === $('askBox')) done(false); };
+      document.addEventListener('keydown', onKey);
+    });
+  }
+
+  // ---------- отрисовка ----------
+  function level(h) { return h <= 0 ? 0 : h < 2 ? 1 : h < 4 ? 2 : h < 6 ? 3 : 4; }
+
+  function renderMode() {
+    $('titleText').textContent = USER ? `Учёт часов · ${USER}` : 'Учёт часов';
+    $('modeBadge').hidden = !USER;
+    $('modeBadge').textContent = canWrite ? 'Мой учёт' : 'Только просмотр';
+    $('modeBadge').classList.toggle('on', canWrite);
+    $('myBtn').hidden = !(USER && me && canPush && me !== USER);
+    if (me) $('myBtn').href = pageUrl(me);
+    $('allBtn').hidden = !USER;
+    $('loginBtn').hidden = !!me;
+    $('logoutBtn').hidden = !me;
+    $('form').hidden = !canWrite;
+    if (!USER) return;
+    $('footNote').innerHTML = `Данные: <a href="https://github.com/${OWNER}/${REPO}/blob/${BRANCH}/${FILE}" target="_blank" rel="noopener">${OWNER}/${REPO}</a>. Каждое изменение сохраняется в истории.`;
+  }
+
+  function renderStats() {
+    const t = todayIso();
+    const a = sum(ofDay(t));
+    const monthList = ofMonth(viewMonth);
+    const b = sum(monthList);
+    const c = sum(data.entries);
+    const days = new Set(monthList.map((e) => e.date)).size;
+    $('todayText').textContent = cap(new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+    $('sToday').textContent = money(a.m); $('hToday').textContent = hoursText(a.h);
+    $('kMonth').textContent = monthTitle(viewMonth);
+    $('sMonth').textContent = money(b.m); $('hMonth').textContent = hoursText(b.h);
+    $('sDays').textContent = days;
+    $('hAvg').textContent = days ? `в среднем ${hoursText(b.h / days)} в день` : 'пока нет';
+    $('sAll').textContent = money(c.m); $('hAll').textContent = hoursText(c.h);
+  }
+
+  function renderCalendar() {
+    const [y, m] = viewMonth.split('-').map(Number);
+    const first = new Date(y, m - 1, 1);
+    const start = new Date(first);
+    start.setDate(1 - ((first.getDay() + 6) % 7)); // с понедельника
+    const last = new Date(y, m, 0);
+    const cells = Math.ceil((((first.getDay() + 6) % 7) + last.getDate()) / 7) * 7;
+    const byDay = new Map();
+    for (const e of data.entries) {
+      const cur = byDay.get(e.date) || { h: 0, m: 0 };
+      cur.h += e.hours; cur.m += amount(e);
+      byDay.set(e.date, cur);
+    }
+    const t = todayIso();
+    let html = '';
+    for (let i = 0; i < cells; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const iso = isoDate(d);
+      const v = byDay.get(iso);
+      const cls = ['d', 'l' + level(v ? v.h : 0)];
+      if (iso.slice(0, 7) !== viewMonth) cls.push('out');
+      if (iso === t) cls.push('today');
+      if (iso === selDate) cls.push('sel');
+      const label = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + (v ? `: ${hoursText(v.h)}, ${money(v.m)}` : '');
+      html += `<button type="button" class="${cls.join(' ')}" data-date="${iso}" aria-label="${label}"><span class="n">${d.getDate()}</span>${v ? `<span><span class="h">${hoursText(v.h)}</span><br><span class="m">${moneyShort(v.m)}</span></span>` : ''}</button>`;
+    }
+    $('days').innerHTML = html;
+    $('calTitle').textContent = monthTitle(viewMonth);
+
+    // итог месяца и проекты
+    const list = ofMonth(viewMonth);
+    const total = sum(list);
+    const byProject = new Map();
+    // Разбивка по клиенту: «МедТехСервис: права по ролям» и «МедТехСервис: выкладка» — один проект.
+    for (const e of list) { const k = clientOf(e.project); const cur = byProject.get(k) || { h: 0, m: 0 }; cur.h += e.hours; cur.m += amount(e); byProject.set(k, cur); }
+    const rows = [...byProject.entries()].sort((a, b) => b[1].m - a[1].m);
+    $('monthSum').innerHTML = list.length
+      ? `<div class="row"><span class="total">Итого за месяц</span><span class="total">${money(total.m)}</span></div>
+         <div class="row" style="color:var(--muted);font-size:14px"><span>${hoursText(total.h)}, ${byProject.size} ${plural(byProject.size, 'проект', 'проекта', 'проектов')}</span><span></span></div>
+         <div class="proj">${rows.map(([n, v]) => `<div><div class="p-top"><span class="p-name">${esc(n)}</span><span class="p-val">${hoursText(v.h)} · ${money(v.m)}</span></div></div>`).join('')}</div>`
+      : `<div class="row" style="color:var(--muted)"><span>В этом месяце записей нет</span></div>`;
+  }
+
+  function renderDay() {
+    const d = parseIso(selDate);
+    $('dayTitle').textContent = cap(d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }));
+    const isToday = selDate === todayIso();
+    $('daySub').textContent = cap(d.toLocaleDateString('ru-RU', { weekday: 'long' })) + (isToday ? ', сегодня' : '');
+    const items = ofDay(selDate).sort((a, b) => a.created - b.created);
+    const s = sum(items);
+    $('dayMoney').textContent = money(s.m);
+    $('dayHours').textContent = hoursText(s.h);
+    if (!editingId) $('date').value = ruDate(selDate);
+    $('list').innerHTML = items.length
+      ? items.map((e) => `<div class="item${e.id === editingId ? ' editing' : ''}">
+          <div class="t" title="${esc(e.project)}">${esc(clientOf(e.project))}${whatOf(e.project) ? ` · <span class="what">${esc(whatOf(e.project))}</span>` : ''}</div><div class="a">${money(amount(e))}</div>
+          <div class="meta">${hoursText(e.hours)} × ${money(e.rate)}</div>
+          ${canWrite ? `<div class="acts"><button type="button" data-edit="${e.id}">Изменить</button><button type="button" class="del" data-del="${e.id}">Удалить</button></div>` : '<div></div>'}
+        </div>`).join('')
+      : `<div class="empty">${canWrite ? 'В этот день записей нет. Добавьте проект и часы выше.' : 'В этот день записей нет.'}</div>`;
+  }
+
+  // Клиент записи: часть названия до двоеточия («МедТехСервис: выкладка» → «МедТехСервис»).
+  function clientOf(project) { return project.split(':')[0].trim() || project.trim(); }
+  // Что именно делали: всё после первого двоеточия. Описания бывают длинные,
+  // поэтому в списке они идут обычным начертанием и свёрнуты до двух строк.
+  function whatOf(project) { const i = project.indexOf(':'); return i < 0 ? '' : project.slice(i + 1).trim(); }
+
+  function renderProjects() {
+    // В подсказках только короткие имена клиентов, без длинных описаний работ.
+    const clients = [...data.entries].sort((a, b) => b.created - a.created).map((e) => clientOf(e.project)).filter((v, i, arr) => arr.indexOf(v) === i);
+    $('quick').innerHTML = clients.slice(0, 8).map((n) => `<button type="button" class="chip" data-proj="${esc(n)}">${esc(n)}</button>`).join('');
+  }
+
+  function renderAll() { renderMode(); renderStats(); renderCalendar(); renderDay(); renderProjects(); }
+
+  function dotClass(msg) { return msg.startsWith('Удалено') ? 'del' : msg.startsWith('Изменено') ? 'edit' : ''; }
+  async function loadHistory() {
+    const box = $('history');
+    try {
+      const commits = await fetchHistory();
+      if (!commits.length) { box.innerHTML = '<div class="empty">Изменений пока нет.</div>'; return; }
+      box.innerHTML = commits.map((c) => {
+        const when = new Date(c.commit.author.date).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+        const who = (c.author && c.author.login) || c.commit.author.name;
+        return `<div class="h-item"><span class="h-dot ${dotClass(c.commit.message)}"></span><div><div class="h-msg">${esc(c.commit.message)}</div><div class="h-meta">${when} · ${esc(who)} · <a href="${c.html_url}" target="_blank" rel="noopener">на GitHub</a></div></div></div>`;
+      }).join('');
+    } catch (e) {
+      box.innerHTML = `<div class="empty">Не удалось загрузить историю. Она всегда есть на <a href="https://github.com/${OWNER}/${REPO}/commits/${BRANCH}/${FILE}" target="_blank" rel="noopener">GitHub</a>.</div>`;
+    }
+  }
+
+  async function reload() {
+    try {
+      const res = await fetchData();
+      data = res.data; sha = res.sha;
+      $('notice').hidden = !res.stale;
+      if (res.stale) $('notice').textContent = 'GitHub временно ограничил запросы, данные могут отставать на несколько минут.';
+    } catch (e) {
+      $('notice').hidden = false; $('notice').textContent = e.message;
+    }
+    renderAll();
+    loadHistory();
+  }
+
+  // ---------- календарь ----------
+  function shiftMonth(delta) {
+    const [y, m] = viewMonth.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    viewMonth = isoDate(d).slice(0, 7);
+    renderStats(); renderCalendar();
+  }
+  $('prevM').addEventListener('click', () => shiftMonth(-1));
+  $('nextM').addEventListener('click', () => shiftMonth(1));
+  $('toToday').addEventListener('click', () => { selDate = todayIso(); viewMonth = selDate.slice(0, 7); resetForm(); renderAll(); });
+  $('days').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-date]');
+    if (!b) return;
+    selDate = b.getAttribute('data-date');
+    if (selDate.slice(0, 7) !== viewMonth) viewMonth = selDate.slice(0, 7);
+    if (editingId) resetForm();
+    renderStats(); renderCalendar(); renderDay();
+    if (window.innerWidth <= 960) $('dayCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // ---------- вход ----------
+  $('repoName').textContent = `${OWNER}/${REPO}`;
+  $('tokenLink').href = `https://github.com/settings/tokens/new?scopes=public_repo&description=${encodeURIComponent('Учёт часов ' + OWNER + '/' + REPO)}`;
+  $('loginBtn').addEventListener('click', () => { $('loginPanel').hidden = false; $('tokenInput').focus(); });
+  $('tokenCancel').addEventListener('click', () => { $('loginPanel').hidden = true; $('tokenError').textContent = ''; });
+  $('tokenSave').addEventListener('click', async () => {
+    const t = $('tokenInput').value.trim();
+    $('tokenError').textContent = '';
+    if (!t) return;
+    $('tokenSave').disabled = true;
+    try {
+      const who = await checkToken(t);
+      if (!who) { $('tokenError').textContent = 'Ключ не подошёл. Проверьте, что он скопирован целиком.'; return; }
+      if (!who.push) { $('tokenError').textContent = `Вы вошли как ${who.login}, но записывать в ${OWNER}/${REPO} пока нельзя. Владелец репозитория должен добавить вас в соавторы, а вы принять приглашение на GitHub.`; return; }
+      try { localStorage.setItem(TOKEN_KEY, t); } catch (e) { /* только на эту сессию */ }
+      location.href = pageUrl(who.login);
+    } catch (e) {
+      $('tokenError').textContent = 'Не получилось проверить ключ. Проверьте интернет и попробуйте ещё раз.';
+    } finally { $('tokenSave').disabled = false; }
+  });
+  $('logoutBtn').addEventListener('click', async () => {
+    if (!(await ask('Выйти? Чтобы снова записывать, понадобится вставить ключ ещё раз.', 'Выйти'))) return;
+    token = ''; me = ''; canPush = false; canWrite = false; editingId = null;
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ничего */ }
+    if (USER) { resetForm(); renderAll(); } else showStart();
+  });
+
+  // ---------- форма ----------
+  function updatePreview() {
+    const h = parseHours($('hours').value);
+    const r = Number($('rate').value);
+    $('preview').innerHTML = h > 0 && r >= 0 ? `Сумма: <b>${money(h * r)}</b>` : '';
+  }
+  function resetForm() {
+    editingId = null;
+    $('project').value = ''; $('hours').value = ''; $('rate').value = data.rate;
+    $('submit').textContent = 'Добавить'; $('cancelEdit').hidden = true; $('dateRow').hidden = true;
+    $('error').textContent = ''; $('date').value = ruDate(selDate);
+    updatePreview();
+  }
+  function setBusy(on, text) { busy = on; $('submit').disabled = on; $('saveStatus').textContent = text || ''; }
+
+  $('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const date = editingId ? fromRu($('date').value) : selDate;
+    const project = $('project').value.trim();
+    const hours = parseHours($('hours').value);
+    const rate = Number($('rate').value);
+    $('error').textContent = '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return void ($('error').textContent = 'Дата в виде ДД.ММ.ГГГГ, например 05.01.2027.');
+    if (!project) return void ($('error').textContent = 'Напишите название проекта.');
+    if (!(hours > 0) || hours > 24) return void ($('error').textContent = 'Часы: число от 0 до 24, например 1,5 или 1:30.');
+    if (!(rate >= 0)) return void ($('error').textContent = 'Укажите ставку.');
+    const id = editingId;
+    setBusy(true, 'Сохраняю…');
+    try {
+      await commit((next) => {
+        next.rate = rate;
+        if (id) {
+          const e = next.entries.find((x) => x.id === id);
+          if (!e) return null;
+          const before = short(e);
+          Object.assign(e, { date, project, hours, rate });
+          const after = short(e);
+          return before === after ? null : `Изменено: ${before}\nСтало: ${after}`;
+        }
+        const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date, project, hours, rate, created: Date.now() };
+        next.entries.push(e);
+        return `Добавлено: ${short(e)}`;
+      });
+      selDate = date; viewMonth = date.slice(0, 7);
+      resetForm(); renderAll();
+      setBusy(false, 'Сохранено ✓');
+      setTimeout(() => { if (!busy) $('saveStatus').textContent = ''; }, 2500);
+      loadHistory();
+    } catch (e) {
+      setBusy(false, '');
+      $('error').textContent = e.message;
+    }
+  });
+
+  $('cancelEdit').addEventListener('click', () => { resetForm(); renderDay(); });
+  $('hours').addEventListener('input', updatePreview);
+  $('rate').addEventListener('input', updatePreview);
+  $('quick').addEventListener('click', (ev) => {
+    const p = ev.target.getAttribute('data-proj');
+    if (p) { const input = $('project'); input.value = `${p}: `; input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  });
+  $('refreshBtn').addEventListener('click', reload);
+
+  $('list').addEventListener('click', async (ev) => {
+    // Клик по описанию разворачивает его целиком: в списке видно две строки.
+    const title = ev.target.closest('.t');
+    if (title) { title.closest('.item').classList.toggle('open'); return; }
+    const editId = ev.target.getAttribute('data-edit');
+    const delId = ev.target.getAttribute('data-del');
+    if (editId) {
+      const e = data.entries.find((x) => x.id === editId);
+      if (!e) return;
+      editingId = e.id;
+      $('date').value = ruDate(e.date); $('dateRow').hidden = false;
+      $('project').value = e.project;
+      $('hours').value = String(Math.round(e.hours * 100) / 100).replace('.', ',');
+      $('rate').value = e.rate;
+      $('submit').textContent = 'Сохранить'; $('cancelEdit').hidden = false;
+      updatePreview(); renderDay();
+      $('hours').focus();
+    }
+    if (delId && !busy) {
+      const e = data.entries.find((x) => x.id === delId);
+      if (!e || !(await ask(`Удалить «${clientOf(e.project)}», ${hoursText(e.hours)}?`, 'Удалить'))) return;
+      setBusy(true, 'Удаляю…');
+      try {
+        await commit((next) => {
+          const x = next.entries.find((y) => y.id === delId);
+          if (!x) return null;
+          next.entries = next.entries.filter((y) => y.id !== delId);
+          return `Удалено: ${short(x)}`;
+        });
+        if (editingId === delId) resetForm();
+        renderAll(); setBusy(false, ''); loadHistory();
+      } catch (err) { setBusy(false, ''); $('error').textContent = err.message; }
+    }
+  });
+
+  // ---------- выгрузка ----------
+  function exportCsv(list, name) {
+    list = [...list].sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
+    const num = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+    const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+    const lines = [['Дата', 'Проект', 'Часы', 'Ставка', 'Сумма'].join(';')];
+    for (const e of list) lines.push([ruDate(e.date), q(e.project), num(e.hours), num(e.rate), num(amount(e))].join(';'));
+    const t = sum(list);
+    lines.push(['Итого', '', num(t.h), '', num(t.m)].join(';'));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  $('csvMonth').addEventListener('click', () => exportCsv(ofMonth(viewMonth), `chasy-${viewMonth}.csv`));
+  $('csvAll').addEventListener('click', () => exportCsv(data.entries, 'chasy-vse.csv'));
+
+  // ---------- участники ----------
+  async function showStart() {
+    $('tracker').hidden = true; $('startPanel').hidden = false;
+    renderMode();
+    $('todayText').textContent = cap(new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+    $('startActions').innerHTML = me && canPush
+      ? `<a class="btn primary" href="${pageUrl(me)}">Открыть мой учёт</a>`
+      : (me ? `<span class="err">Вы вошли как ${esc(me)}, но записывать в ${esc(OWNER)}/${esc(REPO)} пока нельзя: нужно приглашение в соавторы.</span>` : '<button type="button" class="btn primary" id="startLogin">Войти и вести свой учёт</button>');
+    const sl = $('startLogin');
+    if (sl) sl.addEventListener('click', () => { $('loginPanel').hidden = false; $('tokenInput').focus(); });
+    try {
+      const people = await listPeople();
+      $('people').innerHTML = people.length
+        ? people.map((p) => `<a class="person" href="${pageUrl(p)}"><span>${esc(p)}</span>${p === me ? '<span class="me">это вы</span>' : ''}</a>`).join('')
+        : '<div class="empty">Пока никто не завёл учёт. Первым будет тот, кто войдёт и добавит запись.</div>';
+    } catch (e) {
+      $('people').innerHTML = '<div class="empty">Не удалось загрузить список. Нажмите F5 или зайдите позже.</div>';
+    }
+  }
+
+  // ---------- старт ----------
+  renderMode();
+  (async () => {
+    if (token) {
+      try { const who = await checkToken(token); if (who) { me = who.login; canPush = who.push; } } catch (e) { /* без входа */ }
+      if (!me) { token = ''; try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ничего */ } }
+    }
+    if (!USER) {
+      if (me && canPush && !params.has('all')) { location.replace(pageUrl(me)); return; }
+      showStart();
+      return;
+    }
+    canWrite = !!me && canPush && me === USER;
+    $('tracker').hidden = false;
+    renderAll();
+    await reload();
+    resetForm();
+  })();
+
+  let lastDay = todayIso();
+  setInterval(() => {
+    const t = todayIso();
+    if (t !== lastDay) { if (selDate === lastDay) { selDate = t; viewMonth = t.slice(0, 7); } lastDay = t; if (USER) renderAll(); }
+  }, 60000);
+})();
+</script>
+</body>
+</html>
